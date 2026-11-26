@@ -166,6 +166,12 @@ def test_unknown_age_article_is_excluded_from_age_curve(tmp_path):
     assert int(r.age_curve["n_events"].sum()) == 5 + 3 + 2  # B + C + D events; A's 4 are not in the curve
 
 
+def test_format_summary_prints_na_not_nan_for_empty_age_bins(tmp_path):
+    """Age bin 3 has no record cell in the fixture, so its mean events per record cell is 0/0."""
+    text = ga.format_summary(eda(tmp_path, cfg={**CFG, "age_points_reported": [0, 3]}))
+    assert "age 3" in text and "n/a" in text and "nan" not in text.lower()
+
+
 def test_age_summary_points(tmp_path):
     pts = {p["age_bin_start"]: p for p in eda(tmp_path).summary["age"]["points"]}
     assert set(pts) == {0, 1, 4, 8}

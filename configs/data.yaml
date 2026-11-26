@@ -123,3 +123,11 @@ eda:
     left_censor_margin_days: 28      # first sale this close to the data start = launch not observed (unknown age)
     young_age_days: 28               # "new" article = fewer days than this since its first sale
     age_points_reported: [0, 1, 2, 7, 14, 27, 28]
+
+  # Settings for src/hm_forecast/eda/eligibility_coverage.py (Stage 3, Step 3). Measurement only.
+  eligibility_coverage:
+    horizon_days: 7                  # target window: the next 7 days after each origin
+    origin_spacing_days: 28          # one origin every 4 weeks (all on the same weekday)
+    origin_warmup_days: 56           # first origin this many days after the data start; must be >= every look-back below
+    min_history_days: [0, 7, 28]     # candidate rules: first sale at least this many days back
+    recency_days: [null, 7, 14, 28, 56]   # candidate rules: sold within this many days (null = no condition)

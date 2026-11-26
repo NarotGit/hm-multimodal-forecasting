@@ -531,7 +531,11 @@ def write_outputs(result: GapsAndAgeEda, out_dir: Path, source: Path | None = No
 
 
 def _pct(v: float | None) -> str:
-    return "n/a" if v is None else f"{v:.1%}"
+    return "n/a" if v is None or v != v else f"{v:.1%}"  # v != v is true only for NaN (an empty age bin)
+
+
+def _num(v: float | None) -> str:
+    return "n/a" if v is None or v != v else f"{v:.2f}"
 
 
 def format_summary(result: GapsAndAgeEda) -> str:
@@ -556,7 +560,7 @@ def format_summary(result: GapsAndAgeEda) -> str:
         end = "+" if p["age_bin_end"] is None else ("" if p["age_bin_end"] == p["age_bin_start"] else f"-{p['age_bin_end']}")
         lines.append(
             f"  age {p['age_bin_start']}{end:<4} record share: {_pct(p['record_share_observable'])} of observable cells, "
-            f"{_pct(p['record_share_within_span'])} of within-span cells; mean events per record cell {p['mean_events_per_record_cell']:.2f}"
+            f"{_pct(p['record_share_within_span'])} of within-span cells; mean events per record cell {_num(p['mean_events_per_record_cell'])}"
         )
     o, f, l = m["overall_share_of_events"], m["first_month"], m["last_month"]
     lines += [
