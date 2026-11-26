@@ -112,3 +112,14 @@ eda:
     quantiles: [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99]
     min_threshold_values: [1, 2, 5, 10, 30, 100]   # reported only; no threshold is chosen here
     recent_windows_days: [7, 28]
+
+  # Settings for src/hm_forecast/eda/gaps_and_age.py (Stage 3, Step 2). Measurement only.
+  gaps_and_age:
+    gap_hist_cap_days: 60            # gap lengths above this are pooled in one histogram bucket
+    gap_quantiles: [0.50, 0.75, 0.90, 0.95, 0.99]
+    gap_threshold_days: [7, 14, 28, 56, 90]
+    age_daily_bins_until: 28         # ages 0..27 get one bin each
+    age_cap_days: 364                # one bin per week up to here, then one pooled bin
+    left_censor_margin_days: 28      # first sale this close to the data start = launch not observed (unknown age)
+    young_age_days: 28               # "new" article = fewer days than this since its first sale
+    age_points_reported: [0, 1, 2, 7, 14, 27, 28]
