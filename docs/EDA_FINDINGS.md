@@ -35,6 +35,30 @@ Notes:
 * 2018-09-29 is 9 days after the start of the data, where the rolling-median window is truncated, so its ratio is less reliable.
 * The first 2,000,000 rows (43 days) already contain 35,103 articles.
 
+All 17 days at least 2x the centred rolling median (date, weekday, events, ratio):
+
+| Date | Weekday | Events | Ratio |
+|---|---|---|---|
+| 2018-09-29 | Sat | 141,700 | 3.2 |
+| 2018-11-23 | Fri | 142,018 | 4.0 |
+| 2018-11-24 | Sat | 80,235 | 2.2 |
+| 2019-04-06 | Sat | 119,601 | 2.7 |
+| 2019-05-16 | Thu | 97,320 | 2.2 |
+| 2019-07-24 | Wed | 124,683 | 2.4 |
+| 2019-09-28 | Sat | 198,622 | 5.3 |
+| 2019-11-03 | Sun | 84,406 | 2.7 |
+| 2019-11-28 | Thu | 106,257 | 3.7 |
+| 2019-11-29 | Fri | 160,875 | 5.6 |
+| 2019-11-30 | Sat | 65,381 | 2.3 |
+| 2019-12-01 | Sun | 68,468 | 2.4 |
+| 2019-12-02 | Mon | 60,843 | 2.1 |
+| 2019-12-18 | Wed | 66,070 | 2.1 |
+| 2020-04-04 | Sat | 80,500 | 2.3 |
+| 2020-04-11 | Sat | 162,799 | 4.4 |
+| 2020-06-17 | Wed | 110,981 | 2.1 |
+
+Seven of these are Black Friday weekends (2018-11-23 and 24; 2019-11-28 to 2019-12-02). Five of the other ten are Saturdays. Only 2020-06-17 lies in the validation window of D-011 and none lies in the test window.
+
 ## Step 2: gaps and article age (`hm_forecast.eda.gaps_and_age`)
 
 Run: full file, all checks passed, matches the Step 1 totals. Cross-check: within-span cells minus
@@ -120,4 +144,60 @@ Interpretation (not a decision):
 * A recency condition removes many articles but few events. Going from no condition to "sold in the last 28 days" keeps 47.3% of the known articles and loses 0.6 points of coverage (97.9% to 97.3%); "last 14 days" keeps 39.9% and loses 1.2 points; "last 7 days" keeps 32.9% and loses 2.4 points.
 * A minimum-history condition removes few articles but many events. Requiring 7 days of history drops 1.0% of the known articles and 4.8 points of coverage (97.9% to 93.1%); requiring 28 days drops 4.4% of the articles and 18.2 points (to 79.7%), with the worst origin at 67.3%. The 18-point loss is of similar size to the 17.5% share of events from new articles in Step 2.
 * Without any rule the target is very sparse: only 31.3% of the known articles sell in the next 7 days and only 15.3% of their article-days have a record. With a 7-day recency rule these become 77.9% and 43.2%.
-* Caveat: history is measured inside the data, so at the earliest origins an article that sold before 2018-09-20 can look short of history. Whether the early origins drive the large range of the 28-day rules has not been checked yet (per-origin values are in `coverage_by_origin_rule.csv`).
+* Caveat checked (2026-11-27): history is measured inside the data, so at the earliest origins an article that sold before 2018-09-20 could look short of history and inflate the cost of the history rules. The per-origin values show this is not the case: the first origin (2018-11-15) is among the best for the 28-day history rule (84.9% coverage, a cost of 13.6 points), and the worst origins come later (2020-08-20: 67.3%, a cost of 28.3 points; 2020-04-02: 69.8%; 2019-04-04: 71.7%). The cost of the 28-day history rule ranges from about 10 to 28 points, with spring dips in both years and higher values in June and July.
+
+Coverage of all events in the next 7 days at every origin, with no rule and with the 28-day history rule (no recency condition):
+
+| Origin | No rule | History >= 28 d | | Origin | No rule | History >= 28 d |
+|---|---|---|---|---|---|---|
+| 2018-11-15 | 98.5% | 84.9% | | 2019-11-14 | 98.9% | 82.0% |
+| 2018-12-13 | 98.4% | 83.4% | | 2019-12-12 | 98.8% | 82.4% |
+| 2019-01-10 | 98.7% | 80.9% | | 2020-01-09 | 97.8% | 81.5% |
+| 2019-02-07 | 97.4% | 78.5% | | 2020-02-06 | 97.9% | 78.7% |
+| 2019-03-07 | 97.5% | 78.3% | | 2020-03-05 | 98.2% | 84.7% |
+| 2019-04-04 | 96.9% | 71.7% | | 2020-04-02 | 96.5% | 69.8% |
+| 2019-05-02 | 98.2% | 74.0% | | 2020-04-30 | 96.6% | 74.5% |
+| 2019-05-30 | 97.7% | 77.0% | | 2020-05-28 | 98.1% | 82.0% |
+| 2019-06-27 | 98.7% | 85.2% | | 2020-06-25 | 98.2% | 87.0% |
+| 2019-07-25 | 98.9% | 88.8% | | 2020-07-23 | 97.2% | 82.4% |
+| 2019-08-22 | 98.3% | 81.2% | | 2020-08-20 | 95.6% | 67.3% |
+| 2019-09-19 | 98.2% | 75.8% | | | | |
+| 2019-10-17 | 97.4% | 81.7% | | | | |
+
+## Monthly volume, channel mix and active articles (from `monthly_summary.csv`, Step 1, verified 2026-11-27)
+
+2018-09 contains 11 days (data starts 2018-09-20) and 2020-09 contains 22 days (data ends 2020-09-22).
+
+| Month | Events | Channel 1 share | Mean daily active articles |
+|---|---|---|---|
+| 2018-09 | 594,776 | 34.9% | 11,666 |
+| 2018-10 | 1,397,040 | 30.3% | 11,523 |
+| 2018-11 | 1,270,619 | 28.3% | 10,723 |
+| 2018-12 | 1,148,827 | 38.5% | 10,727 |
+| 2019-01 | 1,263,471 | 26.2% | 10,770 |
+| 2019-02 | 1,152,412 | 32.6% | 10,923 |
+| 2019-03 | 1,286,750 | 28.1% | 10,227 |
+| 2019-04 | 1,476,454 | 30.0% | 10,892 |
+| 2019-05 | 1,560,319 | 31.5% | 11,351 |
+| 2019-06 | 1,906,202 | 29.7% | 11,875 |
+| 2019-07 | 1,807,494 | 32.0% | 12,075 |
+| 2019-08 | 1,253,530 | 32.2% | 10,658 |
+| 2019-09 | 1,227,178 | 27.3% | 9,135 |
+| 2019-10 | 1,146,772 | 30.8% | 9,198 |
+| 2019-11 | 1,198,033 | 27.3% | 8,924 |
+| 2019-12 | 1,118,315 | 38.9% | 8,903 |
+| 2020-01 | 1,076,354 | 29.5% | 9,069 |
+| 2020-02 | 1,001,859 | 32.4% | 9,528 |
+| 2020-03 | 1,047,752 | 14.7% | 8,478 |
+| 2020-04 | 1,340,882 | **0.0%** | 7,727 |
+| 2020-05 | 1,361,815 | 28.8% | 9,580 |
+| 2020-06 | 1,764,507 | 33.5% | 11,459 |
+| 2020-07 | 1,351,502 | 39.6% | 10,594 |
+| 2020-08 | 1,237,192 | 33.3% | 9,497 |
+| 2020-09 | 798,269 | 31.4% | 8,583 |
+
+Observations: channel 1 has no rows in April 2020 and only 14.7% of March 2020's events, although total volume did not fall (cause not in the data). Events per day are highest in June and July of both years and lower from August on. The autumn 2019 active-article level (about 8,900 to 9,200) is lower than autumn 2018 (about 10,700 to 11,500).
+
+## Decisions taken from these findings
+
+D-008 (eligibility: sold in the last 28 days), D-009 (missing days), D-010 (target; probabilistic output format open) and D-011 (splits) are recorded in `docs/DECISIONS.md` (2026-11-27).

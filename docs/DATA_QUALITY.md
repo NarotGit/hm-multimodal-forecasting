@@ -52,12 +52,25 @@ Command: `python -m hm_forecast.data.profile_transactions` (full file, lazy stre
 
 Peak memory is the process resident memory sampled during each scan, so later scans include memory still held from earlier ones. The global-statistics scan is the expensive one; a plain per-date or per-article aggregation is cheap, which is what Stage 4 needs.
 
+## Stage 3: article-day structure, spikes and channels (verified 2026-11-27)
+Commands: `python -m hm_forecast.eda.article_daily`, `python -m hm_forecast.eda.gaps_and_age`, `python -m hm_forecast.eda.eligibility_coverage` (full file). Full numbers are in `docs/EDA_FINDINGS.md`.
+
+| Finding | Evidence | Severity | Consequence |
+|---|---|---|---|
+| Most article-days have no record | 9.7% of the full article x day grid has a record; 29.4% of cells between an article's first and last sale | info | No blanket zero-filling. Resolved by D-009 (2026-11-27) |
+| Long silences hold most missing days | gaps of 28+ days are 4.7% of gaps but 47.3% of all gap days; gap median 2 days, p90 14 days, max 696 | info | Recency-based eligibility. Resolved by D-008 (2026-11-27) |
+| Launch and withdrawal dates are unknown and both ends of the history are cut off | 11,542 articles first sell on the first data date; 7,971 last sell on the last data date; 4,845 sell on one day only; 32,321 articles first sell within the first 28 days | info | "Days since first sale" is flagged unknown for articles first seen in the first 28 days (D-009) |
+| **Channel 1 has no rows in April 2020** | channel 1 share by month: 14.7% in March 2020, **0.0% in April 2020**, 28.8% in May; 26% to 40% in every other month. Total events did not fall (1,340,882 in April vs 1,047,752 in March) | warning, **open** | The cause is not in the data. It lies inside the training period, not in validation or test (June to September 2020 channel 1 share 31% to 40%). Consider an indicator or a sensitivity run in Stage 5 |
+| Volume spikes | 17 days at least 2x the rolling median. 7 fall on Black Friday weekends (2018-11-23 and 24; 2019-11-28 to 2019-12-02). Of the other 10, 5 are Saturdays (2018-09-29, 2019-04-06, 2019-09-28, 2020-04-04, 2020-04-11). Largest: 2019-09-28 with 198,622 events (5.3x) | info | Calendar features (Stage 5). Spike handling cannot be judged on the final test period (D-011); use rolling-origin backtests (Stage 7) |
+| Volume and active assortment follow a seasonal pattern | events per day: June 2020 about 58.8k, July 43.6k, August 39.9k, September (22 days) 36.3k. Mean daily active articles peak in June and July (12,075 in July 2019; 11,459 in June 2020); autumn 2019 (8,904 to 9,198 in Oct to Dec) is lower than autumn 2018 (10,723 to 11,523) | info | Validation (June and July 2020) is busier than test (August and September 2020), see D-011 |
+
 ## Not yet checked
 - Whether `customers.csv` ids cover the transaction `customer_id`s (customers are optional and not used for now).
-- Per-article activity, sparsity, article launch and withdrawal patterns (Stage 3).
+- Why channel 1 has no rows in April 2020, and what causes the Saturday and Black Friday spikes (not answerable from this data alone).
+- Product metadata and text coverage by article activity (Stage 3 and Stage 6).
 
 ## Open questions
-1. Which articles are eligible for forecasting, and how are days without sales represented (Stage 3)?
-2. Why does daily volume spike (max 198,622 vs median 39,515.5), and does it shift the distribution between train and test periods (Stage 3)?
+1. Should the April 2020 channel-1 gap be handled with an indicator, a sample weight, or exclusion? (Stage 5 sensitivity run.)
+2. The probabilistic output format (D-010) is open.
 
-Resolved: article_id format in transactions and key coverage (see Step 3 above, 2026-11-10); which names are shared across several codes (see articles table, 2026-11-08).
+Resolved: which articles are eligible and how days without sales are represented (D-008 and D-009, 2026-11-27); where volume spikes fall and how they relate to the train, validation and test periods (D-011, 2026-11-27); article_id format in transactions and key coverage (see Step 3 above, 2026-11-10); which names are shared across several codes (see articles table, 2026-11-08).

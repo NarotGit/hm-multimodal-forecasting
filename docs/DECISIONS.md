@@ -47,3 +47,51 @@ Status values: **provisional** (may change with evidence) or **final**.
 - Trial runs (`--n-rows`) are not available in the gate: a gate validates the whole file. `--skip-transactions` exists for quick checks and is recorded in the summary as `full_validation: false`.
 - The summary records file sizes and modification times, optional SHA-256 hashes (`--sha256`, slow for the 3.5 GB file) and the Git commit, so a validation result can be tied to exact data and code.
 - Consequence: later stages (starting with Stage 4) call this gate before any expensive processing.
+
+## D-008: Eligibility rule: at least one sale in the previous 28 days (provisional)
+- **Rule.** At forecast origin `t`, an article is eligible if it has at least one purchase-event row dated `t-27 .. t` (the last 28 days, including `t`). There is **no minimum-history requirement**, so a newly launched article becomes eligible after its first sale. Eligibility uses only rows dated `t` or earlier. Approved 2026-11-27.
+- **Evidence** (Stage 3, Steps 2 and 3; 24 origins every 28 days, 7-day target window, details in `docs/EDA_FINDINGS.md`):
+  - Gaps between sales: median 2 days, p90 14 days; gaps of 28 days or more are 4.7% of gaps but hold 47.3% of all gap days. A 28-day silence is therefore well beyond ordinary quiet spells.
+  - Compared with no rule at all (70,763 known articles, 97.9% of window events): 30,492 eligible articles (47.3%), 97.3% of events covered (min 94.4%, max 98.5%), 62.3% of eligible articles sell in the window (31.3% without a rule), 31.6% of eligible article-days have a record (15.3%).
+  - Any minimum-history rule is expensive in events: at least 7 days of history covers 93.1% of events, at least 28 days only 79.7%; the cost varies between about 10 and 28 points across origins, so it is a property of the data and not an artifact of the data start. It would also remove the short-history articles that RQ3 studies.
+  - 28 days equals the longest planned lag window (Stage 5).
+- **Alternatives considered:** every known article (rejected: 85% of article-days empty, 69% of the known articles do not sell in the window); sold in the last 14 or 7 days (higher share of eligible articles that sell, but 0.6 and 1.8 further points of coverage lost); sold in the last 56 days (keeps 56% of known articles, 0.3 points more coverage, emptier target); minimum-history rules (rejected, see above).
+- **Known limits (to state in the dissertation):**
+  1. The forecast population is *recently active* articles. Results do not describe the whole catalogue.
+  2. Articles with no sale before the origin (2.1% of window events, max 4.4%) and articles returning after a silence longer than 28 days are not covered until they sell again.
+  3. Conditioning on a recent sale makes the target less empty than for an arbitrary article; the rule is therefore applied identically to every model, and results are also reported by activity group.
+  4. The eligible set changes from origin to origin.
+- **Robustness plan:** repeat the final evaluation with the 14-day and 56-day rules (Stage 10) and report whether conclusions change. Status stays provisional until then.
+
+## D-009: Representation of missing article-days (final)
+- **Target.** For an eligible article, a day in the target window with no purchase row has a target of **0 recorded purchase events**. This is a count of recorded rows, not zero demand: the data contains no inventory information.
+- **Before the first sale.** Days before an article's first sale in the data are **blank/masked, not zero** (an "observed" mask is provided to the model).
+- **After the first sale.** Days with no purchase record are **0 recorded events**.
+- **No filling beyond the data.** Nothing is filled before the first date or after the last date (2020-09-22), and no rows are invented for articles outside the eligible set.
+- **Additional feature.** The number of days since the article's last sale is an input feature, so the model can distinguish a short quiet spell from a long silence.
+- **Articles first seen in the first 28 days of the data** (32,321 articles) have an unknown true launch date; their "days since first sale" is flagged as unknown/censored rather than treated as a real age.
+- **Rejected:** zero-filling the whole article x day grid (90.3% of cells would be zeros and would claim zero demand everywhere); zero-filling between an article's first and last sale (uses the last sale date, which is not known at the forecast origin, so it leaks the future).
+- Evidence: Step 1 (9.7% of the full grid and 29.4% of within-span cells have a record) and Step 2 (long silences hold most missing days).
+- Approved 2026-11-27 with the clarifications above.
+
+## D-010: Prediction target (target final; probabilistic output format open)
+- **Final (approved 2026-11-27):** the primary target is the **daily purchase-event count per `article_id`**, forecast for horizon steps 1 to 7 from each origin, for eligible articles (D-008) with missing days as in D-009. A 14-day horizon is considered only after the core workflow is validated. Alternatives not adopted for now: weekly totals and product-code level (daily quantiles cannot be added into weekly quantiles, so a weekly target needs its own model head).
+- **Open (to be decided after discussion, before Stage 9):** how the model expresses uncertainty. The request is for full prediction intervals rather than only p10/p50/p90. Candidate formulations: a dense quantile grid; a parametric count distribution (negative binomial or zero-inflated negative binomial); both as a controlled comparison on identical inputs. Until decided, p10/p50/p90 is the minimum output.
+- **Known consequence for any formulation:** with D-008 about 68% of eligible article-days have no record, so low quantiles will often be 0 and intervals will often start at 0. Evaluation therefore reports results by activity group and uses scoring rules that are valid for discrete counts.
+
+## D-011: Chronological splits (final for the date ranges; calibration split provisional)
+- Splits are defined by the dates being predicted (target dates). Approved 2026-11-27 without changes.
+
+| Period | Target dates | Forecast origins |
+|---|---|---|
+| Final test | 2020-07-29 to 2020-09-22 (56 days, 8 whole weeks) | 2020-07-28 to 2020-09-15 (50 origins) |
+| Validation | 2020-06-03 to 2020-07-28 (56 days) | 2020-06-02 to 2020-07-21 (50 origins) |
+| Training | targets up to 2020-06-02 | 2018-10-17 to 2020-05-26 (about 588 origins) |
+
+- **Rules:** a training target never falls in the validation or test periods; inputs may look back across a boundary (the past only); the **final test period stays untouched** by model selection, tuning, thresholds and feature choices until the final evaluation (non-negotiable rule 2).
+- If post-hoc calibration is used (Stage 10), the validation period is split 4 + 4 weeks into a calibration part and a model-selection part. Decided in Stage 7; provisional.
+- **Evidence and known limits** (`docs/EDA_FINDINGS.md`, `docs/DATA_QUALITY.md`):
+  1. Neither window contains a Black Friday or Christmas period. Of the 17 days at least 2x the rolling median, only 2020-06-17 (ratio 2.09) falls in the validation window and none in the test window. Handling of large spikes cannot be judged on the final test; rolling-origin backtests in Stage 7 over earlier periods cover that.
+  2. Validation (June and July 2020) is busier than test (August and September): about 58.8k and 43.6k events/day in June and July against 39.9k and 36.3k in August and September (monthly averages). A drop from July to August also occurred in 2019. Intervals tuned on the busier period may be too wide on the quieter one.
+  3. Channel 1 has no rows in April 2020 (training period only); the channel mix in June to September 2020 is normal (31% to 40%).
+  4. The test window has a high share of events from new articles, which helps RQ3 but differs from much of the history.
