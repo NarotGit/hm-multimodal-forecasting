@@ -71,6 +71,6 @@ Commands: `python -m hm_forecast.eda.article_daily`, `python -m hm_forecast.eda.
 
 ## Open questions
 1. Should the April 2020 channel-1 gap be handled with an indicator, a sample weight, or exclusion? (Stage 5 sensitivity run.)
-2. The probabilistic output format (D-010) is open.
+2. Which head (19-quantile grid or negative binomial) is better on validation is decided in Stage 9 (D-010).
 
-Resolved: which articles are eligible and how days without sales are represented (D-008 and D-009, 2026-11-27); where volume spikes fall and how they relate to the train, validation and test periods (D-011, 2026-11-27); article_id format in transactions and key coverage (see Step 3 above, 2026-11-10); which names are shared across several codes (see articles table, 2026-11-08).
+Resolved: which articles are eligible and how days without sales are represented (D-008 and D-009, 2026-11-27); the probabilistic output format (D-010, 2026-12-01: 19-quantile grid plus a count-distribution comparison); where volume spikes fall and how they relate to the train, validation and test periods (D-011, 2026-11-27); article_id format in transactions and key coverage (see Step 3 above, 2026-11-10); which names are shared across several codes (see articles table, 2026-11-08).
