@@ -131,3 +131,33 @@ eda:
     origin_warmup_days: 56           # first origin this many days after the data start; must be >= every look-back below
     min_history_days: [0, 7, 28]     # candidate rules: first sale at least this many days back
     recency_days: [null, 7, 14, 28, 56]   # candidate rules: sold within this many days (null = no condition)
+
+# Settings for src/hm_forecast/data/canonical.py (Stage 4, Step 1). Paths are relative to the repo root.
+canonical:
+  output_dir: data/processed             # git-ignored
+  counts_file: article_day_counts.parquet
+  manifest_file: article_day_counts.manifest.json
+  gate_output_dir: artifacts/validation  # the gate runs first; its reports go here
+  compression: zstd
+  compression_level: 6
+
+# Settings for src/hm_forecast/data/article_metadata.py (Stage 4, Step 2). Output folder and compression come from `canonical`.
+article_metadata:
+  metadata_file: articles_metadata.parquet
+  manifest_file: articles_metadata.manifest.json
+  rare_category_articles: 10      # a category with fewer articles than this is reported as "rare" (measurement only)
+  report_columns: [index_code, index_group_no, product_group_name, garment_group_no, colour_group_code,
+                   product_type_no, department_no, section_no, graphical_appearance_no, perceived_colour_master_id]
+
+# Chronological splits, decision D-011 (Stage 4, Step 3). Read by src/hm_forecast/data/splits.py; nothing else hard-codes these dates.
+# A split is defined by the dates it PREDICTS. An origin belongs to a split only if its whole target window
+# (origin+1 .. origin+horizon_days) lies inside that split's target range.
+splits:
+  horizon_days: 7
+  lookback_days: 28              # history an origin needs (D-008 looks 28 days back); first origin = data start + 27 days
+  origin_step_days: 1            # one forecast origin per day
+  train_first_origin: 2018-10-17
+  validation_target_start: 2020-06-03
+  test_target_start: 2020-07-29  # FINAL TEST: locked until the final evaluation
+  target_end: 2020-09-22         # last date of the data
+
