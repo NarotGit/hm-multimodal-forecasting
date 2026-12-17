@@ -18,6 +18,10 @@ dependencies = [
     "pyyaml>=6,<7",
 ]
 
+embeddings = [
+    "sentence-transformers>=6,<7",
+]
+
 [project.optional-dependencies]
 dev = [
     "pytest>=9,<10",
